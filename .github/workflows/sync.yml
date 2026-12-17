@@ -1,0 +1,37 @@
+name: Sync & Label CF Preferred IPs
+
+on:
+  schedule:
+    # 每小时第 15 分钟自动同步一次（UTC 时间，对应北京时间每小时 15 分）
+    - cron: "15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run sync & label script
+        run: python3 update.py
+
+      - name: Commit & push updated lists
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add 776771-all.txt 776771-home.txt isp-all.txt all.txt || true
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update labeled CF IP lists ($(date -u '+%Y-%m-%d %H:%M UTC'))"
+            git push
+          else
+            echo "No changes detected."
+          fi
